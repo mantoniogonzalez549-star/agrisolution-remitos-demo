@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0e0e14">
+<title>AgrIsolution — Remitos (Demo)</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gold:#d4a017; --gold-light:#e5b52a; --gold-dark:#b87a0c;
+    --gold-15:rgba(212,160,23,.15); --gold-30:rgba(212,160,23,.30);
+    --bg-main:#0e0e14; --bg-card:rgba(45,45,52,.85); --bg-surface:rgba(40,40,50,.7);
+    --bg-input:rgba(55,55,65,.95);
+    --text-primary:#f0f0f5; --text-secondary:#c8c8d4; --text-muted:#a0a0b0;
+    --green:#22c55e; --red:#ef4444; --amber:#f59e0b;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:'DM Sans',system-ui,sans-serif;
+    background:var(--bg-main);color:var(--text-primary);
+    overflow-x:hidden;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  body::after{content:'';position:fixed;inset:0;z-index:-2;
+    background:
+      linear-gradient(180deg, rgba(14,14,20,.86) 0%, rgba(14,14,20,.93) 45%, rgba(8,8,12,.97) 100%),
+      url('fondo.jpg') center top / cover no-repeat,
+      #0e0e14;}
+  .wrap{max-width:520px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;}
+
+  header{text-align:center;padding:20px 20px 12px;border-bottom:1px solid var(--gold-15);}
+  header .marca{font-family:'Playfair Display',serif;font-weight:700;font-size:1.4rem;color:var(--gold);letter-spacing:.5px;}
+  header .sub{font-size:.75rem;color:var(--text-muted);margin-top:2px;letter-spacing:2px;text-transform:uppercase;}
+  .userbar{display:none;justify-content:space-between;align-items:center;
+    padding:10px 20px;font-size:.82rem;color:var(--text-secondary);
+    background:var(--bg-surface);border-bottom:1px solid var(--gold-15);}
+  .userbar .estab{color:var(--gold);font-weight:600;}
+  .userbar button{background:none;border:1px solid var(--gold-30);color:var(--text-secondary);
+    border-radius:8px;padding:5px 12px;font-size:.78rem;font-family:inherit;}
+
+  main{flex:1;padding:16px;display:flex;flex-direction:column;gap:14px;padding-bottom:110px;}
+
+  .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+    border:none;border-radius:16px;font-family:inherit;font-weight:700;font-size:1.05rem;
+    padding:18px;cursor:pointer;transition:transform .1s;}
+  .btn:active{transform:scale(.97);}
+  .btn-gold{background:linear-gradient(135deg,var(--gold-light),var(--gold-dark));color:#1a1a1f;
+    box-shadow:0 6px 20px rgba(212,160,23,.35);}
+  .btn-green{background:var(--green);color:#06210f;box-shadow:0 6px 20px rgba(34,197,94,.3);}
+  .btn-ghost{background:var(--bg-surface);color:var(--text-secondary);border:1px solid var(--gold-30);font-size:1rem;padding:14px;}
+  .btn-red{background:none;color:var(--red);border:1px solid rgba(239,68,68,.4);font-size:.95rem;padding:13px;}
+  .btn:disabled{opacity:.45;filter:grayscale(.6);}
+  .btn .ico{font-size:1.4rem;line-height:1;}
+
+  .card{background:var(--bg-card);border:1px solid var(--gold-15);border-radius:16px;padding:16px;}
+  label{display:block;font-size:.85rem;font-weight:600;margin-bottom:8px;}
+  input,select,textarea{width:100%;background:var(--bg-input);border:1px solid var(--gold-30);
+    border-radius:12px;padding:13px;font-family:inherit;font-size:1.02rem;color:var(--text-primary);}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);}
+
+  .screen{display:none;flex-direction:column;gap:14px;}
+  .screen.active{display:flex;}
+
+  /* ── Toggle tipo ── */
+  .tipo-toggle{display:flex;gap:10px;}
+  .tipo-toggle button{flex:1;padding:15px;border-radius:14px;border:1px solid var(--gold-30);
+    background:var(--bg-surface);color:var(--text-secondary);font-family:inherit;font-weight:700;font-size:1rem;}
+  .tipo-toggle button.sel-eg{background:rgba(239,68,68,.18);border-color:var(--red);color:#fca5a5;}
+  .tipo-toggle button.sel-in{background:rgba(34,197,94,.18);border-color:var(--green);color:#86efac;}
+
+  /* ── Buscador ── */
+  .search-box{position:relative;}
+  .search-box input{padding-left:42px;}
+  .search-box .lupa{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--gold);font-size:1.1rem;}
+
+  /* ── Chips de filtro ── */
+  .chips{display:flex;gap:8px;flex-wrap:wrap;}
+  .chip{padding:9px 14px;border-radius:20px;border:1px solid var(--gold-30);
+    background:var(--bg-surface);color:var(--text-secondary);
+    font-family:inherit;font-size:.85rem;font-weight:600;cursor:pointer;}
+  .chip.on{background:var(--gold-15);border-color:var(--gold);color:var(--gold);}
+  .chips.sub .chip.on{background:rgba(34,197,94,.15);border-color:var(--green);color:#86efac;}
+
+  /* ── Lista de productos ── */
+  .prod-list{display:flex;flex-direction:column;gap:10px;}
+  .prod{background:var(--bg-surface);border:1px solid var(--gold-15);border-radius:14px;
+    padding:12px 14px;display:flex;align-items:center;gap:10px;}
+  .prod.sel{border-color:var(--gold);background:var(--gold-15);}
+  .prod .info{flex:1;min-width:0;}
+  .prod .nombre{font-weight:600;font-size:.95rem;line-height:1.25;}
+  .prod .detalle{font-size:.78rem;color:var(--text-muted);margin-top:2px;}
+  .prod .stock{font-size:.78rem;margin-top:3px;font-weight:600;}
+  .prod .stock.ok{color:#86efac;}
+  .prod .stock.bajo{color:#fcd34d;}
+  .prod .stock.cero{color:#fca5a5;}
+
+  .stepper{display:flex;align-items:center;gap:0;flex-shrink:0;}
+  .stepper button{width:46px;height:46px;border:none;font-size:1.6rem;font-weight:700;
+    font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .stepper .menos{background:rgba(239,68,68,.2);color:#fca5a5;border-radius:12px 0 0 12px;border:1px solid rgba(239,68,68,.4);}
+  .stepper .mas{background:rgba(34,197,94,.2);color:#86efac;border-radius:0 12px 12px 0;border:1px solid rgba(34,197,94,.4);}
+  .stepper input{width:56px;height:46px;text-align:center;border-radius:0;border-left:none;border-right:none;
+    font-size:1.15rem;font-weight:700;padding:0;-moz-appearance:textfield;}
+  .stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;}
+
+  /* ── Barra flotante resumen ── */
+  .float-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:520px;
+    background:linear-gradient(0deg,#0e0e14 70%,transparent);padding:14px 16px 18px;z-index:50;display:none;}
+  .float-bar.show{display:block;}
+  .float-bar .btn{box-shadow:0 -4px 30px rgba(0,0,0,.6),0 6px 20px rgba(212,160,23,.35);}
+
+  /* ── Foto ── */
+  .foto-req{border:2px dashed var(--gold-30);border-radius:16px;padding:22px 16px;text-align:center;
+    background:var(--gold-15);cursor:pointer;}
+  .foto-req .ico{font-size:2.2rem;}
+  .foto-req p{font-size:.88rem;color:var(--text-secondary);margin-top:6px;}
+  .foto-req.tiene{border-color:var(--green);background:rgba(34,197,94,.10);}
+  .preview-img{width:100%;border-radius:14px;border:1px solid var(--gold-30);max-height:260px;object-fit:cover;}
+
+  /* ── Resumen ── */
+  .res-linea{display:flex;justify-content:space-between;align-items:center;
+    background:var(--bg-surface);border:1px solid var(--gold-15);border-radius:12px;
+    padding:12px 14px;margin-bottom:8px;font-size:.95rem;}
+  .res-linea b{color:var(--gold);}
+
+  /* ── Registro de solicitudes ── */
+  .reg-card{background:var(--bg-surface);border:1px solid var(--gold-15);border-radius:14px;
+    padding:14px;margin-bottom:10px;}
+  .reg-card .cab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;}
+  .reg-card .fecha{font-size:.78rem;color:var(--text-muted);}
+  .reg-card .quien{font-size:.85rem;color:var(--text-secondary);margin-bottom:8px;}
+  .reg-card .lin{font-size:.9rem;padding:2px 0;}
+  .reg-card .motivo{margin-top:8px;font-size:.82rem;color:#fca5a5;background:rgba(239,68,68,.10);
+    border-radius:8px;padding:8px 10px;}
+  .badge-est{font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:12px;white-space:nowrap;}
+  .be-pend{background:rgba(245,158,11,.18);color:#fcd34d;border:1px solid rgba(245,158,11,.5);}
+  .be-apr{background:rgba(34,197,94,.18);color:#86efac;border:1px solid rgba(34,197,94,.5);}
+  .be-rech{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.5);}
+
+  .spinner{width:44px;height:44px;border:4px solid var(--gold-15);border-top-color:var(--gold);
+    border-radius:50%;animation:spin 1s linear infinite;margin:0 auto;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loading-box{text-align:center;padding:40px 20px;}
+  .loading-box p{margin-top:16px;color:var(--text-secondary);}
+
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(120px);
+    background:var(--bg-card);border:1px solid var(--gold-30);border-radius:14px;
+    padding:14px 22px;font-weight:600;z-index:100;transition:transform .3s;
+    box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:90%;text-align:center;}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+  .toast.ok{border-color:var(--green);color:#86efac;}
+  .toast.err{border-color:var(--red);color:#fca5a5;}
+
+  .ok-screen{text-align:center;padding:50px 20px;}
+  .ok-screen .big{font-size:4rem;}
+  .ok-screen h2{font-family:'Playfair Display',serif;color:var(--green);font-size:1.6rem;margin:14px 0 8px;}
+  .ok-screen p{color:var(--text-secondary);margin-bottom:30px;}
+
+  .hint{font-size:.8rem;color:var(--text-muted);text-align:center;line-height:1.5;}
+  .err-inline{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);
+    border-radius:12px;padding:12px 14px;color:#fca5a5;font-size:.88rem;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="marca">AgrIsolution</div>
+    <div class="sub">Carga de Remitos</div>
+  </header>
+
+  <div class="userbar" id="userbar">
+    <span>👤 <span id="ub-nombre"></span> · <span class="estab" id="ub-estab"></span></span>
+    <span style="display:flex;gap:8px;">
+      <button onclick="abrirRegistro()">📋 Pedidos</button>
+      <button onclick="cerrarSesion()">Salir</button>
+    </span>
+  </div>
+
+  <main>
+    <!-- ── LOGIN ── -->
+    <section class="screen active" id="s-login">
+      <div class="card">
+        <label>Correo</label>
+        <input type="email" id="in-email" inputmode="email" autocomplete="username" placeholder="encargado@agrodemo.com">
+        <label style="margin-top:14px">Contraseña</label>
+        <input type="password" id="in-pass" autocomplete="current-password" placeholder="••••••••">
+        <div id="login-err" class="err-inline" style="display:none;margin-top:14px"></div>
+        <button class="btn btn-gold" style="margin-top:18px" onclick="iniciarSesion()" id="btn-login">
+          <span class="ico">→</span> Ingresar
+        </button>
+      </div>
+      <p class="hint">Usá el mismo correo y contraseña del sistema de stock.</p>
+    </section>
+
+    <!-- ── SELECCIÓN DE PRODUCTOS ── -->
+    <section class="screen" id="s-pedido">
+      <div id="estab-picker" style="display:none">
+        <label>Establecimiento</label>
+        <select id="sel-estab" onchange="cambiarEstab()"></select>
+      </div>
+      <div>
+        <label>¿Qué vas a hacer?</label>
+        <div class="tipo-toggle">
+          <button id="tg-eg" onclick="setTipo('egreso')">↑ Retirar (egreso)</button>
+          <button id="tg-in" onclick="setTipo('ingreso')">↓ Ingresar (entrada)</button>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <span class="lupa">🔍</span>
+        <input type="text" id="in-buscar" placeholder="Buscar producto…" oninput="renderLista()">
+      </div>
+
+      <div class="chips" id="chips-cat"></div>
+      <div class="chips sub" id="chips-sub" style="display:none"></div>
+
+      <div class="prod-list" id="prod-list">
+        <div class="loading-box"><div class="spinner"></div><p>Cargando stock…</p></div>
+      </div>
+    </section>
+
+    <!-- ── REGISTRO DE SOLICITUDES ── -->
+    <section class="screen" id="s-registro">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-family:'Playfair Display',serif;color:var(--gold);">📋 Registro de pedidos</h3>
+        <button class="btn btn-ghost" style="width:auto;padding:10px 16px;" onclick="ir('s-pedido')">← Volver</button>
+      </div>
+      <div class="chips" id="reg-tabs"></div>
+      <div id="reg-lista">
+        <div class="loading-box"><div class="spinner"></div><p>Cargando registro…</p></div>
+      </div>
+    </section>
+
+    <!-- ── CONFIRMAR: foto + resumen ── -->
+    <section class="screen" id="s-confirmar">
+      <h3 style="font-family:'Playfair Display',serif;color:var(--gold);">Revisá tu pedido</h3>
+      <div id="resumen"></div>
+
+      <div>
+        <label>Foto del remito físico (obligatoria)</label>
+        <div class="foto-req" id="foto-box" onclick="document.getElementById('file-cam').click()">
+          <div class="ico" id="foto-ico">📸</div>
+          <p id="foto-txt">Tocá para sacar la foto del remito</p>
+        </div>
+        <input type="file" id="file-cam" accept="image/*" capture="environment" style="display:none" onchange="onFoto(event)">
+        <img id="foto-prev" class="preview-img" style="display:none;margin-top:10px" alt="Remito">
+        <button class="btn btn-ghost" style="margin-top:10px;display:none" id="btn-refoto"
+          onclick="document.getElementById('file-cam').click()">🔁 Volver a sacar la foto</button>
+      </div>
+
+      <div class="card">
+        <label>Observaciones (opcional)</label>
+        <textarea id="in-obs" rows="2" placeholder="Ej: lote 23, retira Juan…"></textarea>
+      </div>
+
+      <div id="conf-err" class="err-inline" style="display:none"></div>
+
+      <button class="btn btn-green" id="btn-enviar" onclick="enviarOrden()">
+        <span class="ico">✓</span> Enviar al administrador
+      </button>
+      <button class="btn btn-red" onclick="ir('s-pedido')">← Volver a los productos</button>
+    </section>
+
+    <!-- ── ENVIANDO ── -->
+    <section class="screen" id="s-enviando">
+      <div class="loading-box"><div class="spinner"></div><p>Enviando la orden…</p></div>
+    </section>
+
+    <!-- ── OK ── -->
+    <section class="screen" id="s-ok">
+      <div class="ok-screen">
+        <div class="big">✅</div>
+        <h2>¡Orden enviada!</h2>
+        <p>El administrador la va a revisar y aprobar.<br>El stock se actualiza cuando la apruebe.</p>
+        <button class="btn btn-gold" onclick="nuevaOrden()"><span class="ico">＋</span> Cargar otro remito</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barra flotante con el total seleccionado -->
+  <div class="float-bar" id="float-bar">
+    <button class="btn btn-gold" onclick="irConfirmar()">
+      <span class="ico">🛒</span> <span id="float-txt">Continuar</span>
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+// ════════════════════════════════════════════════════════════
+//  CONFIG — completá estos 2 valores
+// ════════════════════════════════════════════════════════════
+const SUPABASE_URL   = "https://dgowfphxsfunwdvtasxb.supabase.co";
+const SUPABASE_ANON  = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRnb3dmcGh4c2Z1bndkdnRhc3hiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM2ODY0NTAsImV4cCI6MjA5OTI2MjQ1MH0.tn29JRgB_FccCqwH9iBdOLz50URjPyP3ix0LWKL7ZaU";                          // ← tu anon public key
+const BUCKET         = "remitos";
+// ════════════════════════════════════════════════════════════
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {
+  auth: { persistSession: false }   // la sesión NO se guarda: login cada vez
+});
+
+let estado = {
+  perfil:null, tipo:"egreso",
+  catalogo:[],           // [{producto_id,nombre,...,categoria,subcategoria,stock}]
+  cantidades:{},         // producto_id -> cantidad elegida
+  filtroCat:null, filtroSub:null,
+  registro:[], regFiltro:"pendiente",
+  fotoBlob:null, fotoMime:null
+};
+
+// ── Utiles ──────────────────────────────────────────────────
+function ir(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.getElementById("float-bar").classList.toggle("show", id==="s-pedido" && totalLineas()>0);
+  window.scrollTo(0,0);
+}
+function toast(msg,tipo){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.className="toast show "+(tipo||"");
+  setTimeout(()=>t.className="toast "+(tipo||""),3000);
+}
+function descProducto(p){
+  return [p.nombre,p.marca,p.concentracion,p.presentacion].filter(Boolean).join(" ");
+}
+function totalLineas(){
+  return Object.values(estado.cantidades).filter(v=>v>0).length;
+}
+
+// ── Sesión ──────────────────────────────────────────────────
+async function init(){
+  // Sesión no persistente: la app siempre arranca en el login.
+  // Además limpiamos sesiones que hayan quedado guardadas de versiones anteriores.
+  try{
+    Object.keys(localStorage)
+      .filter(k=>k.startsWith("sb-"))
+      .forEach(k=>localStorage.removeItem(k));
+  }catch(e){}
+}
+async function iniciarSesion(){
+  const email=document.getElementById("in-email").value.trim();
+  const pass=document.getElementById("in-pass").value;
+  const errBox=document.getElementById("login-err");
+  const btn=document.getElementById("btn-login");
+  errBox.style.display="none";
+  if(!email||!pass){ errBox.textContent="Completá correo y contraseña."; errBox.style.display="block"; return; }
+  btn.disabled=true; btn.innerHTML='<span class="ico">…</span> Ingresando';
+  const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
+  btn.disabled=false; btn.innerHTML='<span class="ico">→</span> Ingresar';
+  if(error){ errBox.textContent="Correo o contraseña incorrectos."; errBox.style.display="block"; return; }
+  await cargarPerfil(data.user);
+}
+async function cargarPerfil(user){
+  const {data,error}=await sb.from("usuarios").select("*").eq("id",user.id).single();
+  if(error||!data){ toast("No se encontró tu perfil","err"); await sb.auth.signOut(); return; }
+  estado.perfil=data;
+  estado.estabId=data.establecimiento_id||null;
+  estado.estabNombre=data.establecimiento_nombre||null;
+  document.getElementById("ub-nombre").textContent=data.nombre||user.email;
+  document.getElementById("userbar").style.display="flex";
+
+  if(data.rol==="admin"){
+    // Admin: elegir establecimiento para operar
+    const {data:estabs,error:e2}=await sb.from("establecimientos").select("id,nombre").order("nombre");
+    if(e2||!estabs||!estabs.length){ toast("No se pudieron cargar los establecimientos","err"); return; }
+    const sel=document.getElementById("sel-estab");
+    sel.innerHTML=estabs.map(e=>`<option value="${e.id}">${e.nombre}</option>`).join("");
+    if(!estado.estabId){ estado.estabId=estabs[0].id; estado.estabNombre=estabs[0].nombre; }
+    sel.value=estado.estabId;
+    document.getElementById("estab-picker").style.display="block";
+  }
+
+  document.getElementById("ub-estab").textContent=estado.estabNombre||"—";
+  ir("s-pedido");
+  await cargarStock();
+}
+function cambiarEstab(){
+  const sel=document.getElementById("sel-estab");
+  estado.estabId=sel.value;
+  estado.estabNombre=sel.options[sel.selectedIndex].text;
+  document.getElementById("ub-estab").textContent=estado.estabNombre;
+  estado.cantidades={};   // reset del pedido al cambiar de establecimiento
+  document.getElementById("prod-list").innerHTML=
+    '<div class="loading-box"><div class="spinner"></div><p>Cargando stock…</p></div>';
+  cargarStock();
+}
+async function cerrarSesion(){
+  await sb.auth.signOut();
+  document.getElementById("userbar").style.display="none";
+  document.getElementById("estab-picker").style.display="none";
+  estado.perfil=null; estado.cantidades={}; estado.estabId=null; estado.estabNombre=null;
+  ir("s-login");
+}
+
+// ── Stock sincronizado ──────────────────────────────────────
+async function cargarStock(){
+  if(!estado.estabId){
+    document.getElementById("prod-list").innerHTML=
+      '<div class="err-inline">Tu usuario no tiene establecimiento asignado. Avisale al administrador.</div>';
+    return;
+  }
+  const {data,error}=await sb.rpc("stock_establecimiento",{estab:estado.estabId});
+  if(error){
+    console.error(error);
+    document.getElementById("prod-list").innerHTML=
+      '<div class="err-inline">No se pudo cargar el stock. Bajá y soltá para reintentar, o avisale al administrador.</div>';
+    return;
+  }
+  estado.catalogo=data||[];
+  renderChips();
+  renderLista();
+}
+
+// ── Filtros por categoría / subcategoría ───────────────────
+function renderChips(){
+  const cats=[...new Set(estado.catalogo.map(p=>p.categoria).filter(Boolean))].sort();
+  const cont=document.getElementById("chips-cat");
+  cont.innerHTML=[`<button class="chip ${!estado.filtroCat?'on':''}" onclick="setCat(null)">Todos</button>`]
+    .concat(cats.map(c=>
+      `<button class="chip ${estado.filtroCat===c?'on':''}" onclick="setCat('${c.replace(/'/g,"\\'")}')">${c}</button>`
+    )).join("");
+  renderSubChips();
+}
+function renderSubChips(){
+  const cont=document.getElementById("chips-sub");
+  if(!estado.filtroCat){ cont.style.display="none"; cont.innerHTML=""; return; }
+  const subs=[...new Set(estado.catalogo
+      .filter(p=>p.categoria===estado.filtroCat)
+      .map(p=>p.subcategoria).filter(Boolean))].sort();
+  if(!subs.length){ cont.style.display="none"; cont.innerHTML=""; return; }
+  cont.style.display="flex";
+  cont.innerHTML=[`<button class="chip ${!estado.filtroSub?'on':''}" onclick="setSub(null)">Todas</button>`]
+    .concat(subs.map(s=>
+      `<button class="chip ${estado.filtroSub===s?'on':''}" onclick="setSub('${s.replace(/'/g,"\\'")}')">${s}</button>`
+    )).join("");
+}
+function setCat(c){
+  estado.filtroCat=c; estado.filtroSub=null;
+  renderChips(); renderLista();
+}
+function setSub(s){
+  estado.filtroSub=s;
+  renderSubChips(); renderLista();
+}
+
+function claseStock(s){
+  if(s<=0) return "cero";
+  if(s<=5) return "bajo";
+  return "ok";
+}
+
+function renderLista(){
+  const q=(document.getElementById("in-buscar").value||"").toLowerCase().trim();
+  const cont=document.getElementById("prod-list");
+  let items=estado.catalogo;
+  if(estado.filtroCat) items=items.filter(p=>p.categoria===estado.filtroCat);
+  if(estado.filtroSub) items=items.filter(p=>p.subcategoria===estado.filtroSub);
+  if(q){
+    items=items.filter(p=>descProducto(p).toLowerCase().includes(q));
+  }
+  if(!items.length){
+    cont.innerHTML='<p class="hint">No hay productos que coincidan.</p>';
+    return;
+  }
+  cont.innerHTML=items.map(p=>{
+    const cant=estado.cantidades[p.producto_id]||0;
+    const sel=cant>0?"sel":"";
+    const st=Number(p.stock)||0;
+    return `
+    <div class="prod ${sel}">
+      <div class="info">
+        <div class="nombre">${p.nombre}</div>
+        <div class="detalle">${[p.marca,p.concentracion,p.presentacion].filter(Boolean).join(" · ")||"&nbsp;"}</div>
+        <div class="stock ${claseStock(st)}">Stock: ${st}${p.unidad_medida?" "+p.unidad_medida:""}</div>
+      </div>
+      <div class="stepper">
+        <button class="menos" onclick="cambiar('${p.producto_id}',-1)">−</button>
+        <input type="number" inputmode="decimal" min="0" value="${cant||''}" placeholder="0"
+          onchange="setCant('${p.producto_id}',this.value)">
+        <button class="mas" onclick="cambiar('${p.producto_id}',1)">＋</button>
+      </div>
+    </div>`;
+  }).join("");
+  actualizarBarra();
+}
+
+function cambiar(pid,delta){
+  const actual=estado.cantidades[pid]||0;
+  let nuevo=actual+delta;
+  if(nuevo<0) nuevo=0;
+  // En egresos, no dejar pedir más que el stock disponible
+  if(estado.tipo==="egreso"){
+    const p=estado.catalogo.find(x=>x.producto_id===pid);
+    const st=Number(p?.stock)||0;
+    if(nuevo>st){ toast("No hay más stock disponible","err"); nuevo=st; }
+  }
+  estado.cantidades[pid]=nuevo;
+  renderLista();
+}
+function setCant(pid,val){
+  let v=parseFloat(val)||0;
+  if(v<0) v=0;
+  if(estado.tipo==="egreso"){
+    const p=estado.catalogo.find(x=>x.producto_id===pid);
+    const st=Number(p?.stock)||0;
+    if(v>st){ toast("No hay más stock disponible","err"); v=st; }
+  }
+  estado.cantidades[pid]=v;
+  renderLista();
+}
+
+function setTipo(t){
+  estado.tipo=t;
+  const eg=document.getElementById("tg-eg"), inn=document.getElementById("tg-in");
+  eg.className=t==="egreso"?"sel-eg":"";
+  inn.className=t==="ingreso"?"sel-in":"";
+  // si cambia a egreso, recortar cantidades que superen stock
+  if(t==="egreso"){
+    for(const pid in estado.cantidades){
+      const p=estado.catalogo.find(x=>x.producto_id===pid);
+      const st=Number(p?.stock)||0;
+      if(estado.cantidades[pid]>st) estado.cantidades[pid]=st;
+    }
+  }
+  renderLista();
+}
+
+function actualizarBarra(){
+  const n=totalLineas();
+  const bar=document.getElementById("float-bar");
+  if(n>0 && document.getElementById("s-pedido").classList.contains("active")){
+    document.getElementById("float-txt").textContent=
+      `Continuar (${n} producto${n>1?"s":""})`;
+    bar.classList.add("show");
+  }else{
+    bar.classList.remove("show");
+  }
+}
+
+// ── Confirmación ────────────────────────────────────────────
+function irConfirmar(){
+  const res=document.getElementById("resumen");
+  const tipoTxt=estado.tipo==="egreso"?"↑ RETIRO (egreso)":"↓ INGRESO (entrada)";
+  const color=estado.tipo==="egreso"?"#fca5a5":"#86efac";
+  let html=`<div style="font-weight:700;color:${color};margin-bottom:10px;">${tipoTxt}</div>`;
+  for(const pid in estado.cantidades){
+    const c=estado.cantidades[pid];
+    if(c>0){
+      const p=estado.catalogo.find(x=>x.producto_id===pid);
+      html+=`<div class="res-linea"><span>${descProducto(p)}</span><b>${c}${p.unidad_medida?" "+p.unidad_medida:""}</b></div>`;
+    }
+  }
+  res.innerHTML=html;
+  document.getElementById("conf-err").style.display="none";
+  ir("s-confirmar");
+}
+
+function onFoto(ev){
+  const file=ev.target.files[0];
+  if(!file) return;
+  estado.fotoBlob=file; estado.fotoMime=file.type||"image/jpeg";
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const img=document.getElementById("foto-prev");
+    img.src=reader.result; img.style.display="block";
+    document.getElementById("foto-box").classList.add("tiene");
+    document.getElementById("foto-ico").textContent="✅";
+    document.getElementById("foto-txt").textContent="Foto cargada. Tocá para cambiarla.";
+    document.getElementById("btn-refoto").style.display="flex";
+  };
+  reader.readAsDataURL(file);
+  ev.target.value="";
+}
+
+// ── Enviar ──────────────────────────────────────────────────
+async function enviarOrden(){
+  const errBox=document.getElementById("conf-err");
+  errBox.style.display="none";
+
+  const lineas=Object.entries(estado.cantidades)
+    .filter(([_,c])=>c>0)
+    .map(([pid,c])=>({pid,cant:c}));
+
+  if(!lineas.length){
+    errBox.textContent="No elegiste ningún producto."; errBox.style.display="block"; return;
+  }
+  if(!estado.fotoBlob){
+    errBox.textContent="📸 La foto del remito es obligatoria para enviar.";
+    errBox.style.display="block";
+    document.getElementById("foto-box").scrollIntoView({behavior:"smooth"});
+    return;
+  }
+
+  ir("s-enviando");
+  try{
+    const p=estado.perfil;
+
+    // 1) Subir foto (obligatoria)
+    const ts=Date.now();
+    const remito_path=`${estado.estabId}/ordenes/${ts}.jpg`;
+    const up=await sb.storage.from(BUCKET).upload(remito_path,estado.fotoBlob,
+      {contentType:estado.fotoMime,upsert:false});
+    if(up.error) throw new Error("No se pudo subir la foto: "+up.error.message);
+    const signed=await sb.storage.from(BUCKET).createSignedUrl(remito_path,60*60*24*365);
+    const remito_url=signed.data?.signedUrl||null;
+
+    // 2) Cabecera
+    const {data:orden,error:e1}=await sb.from("ordenes").insert({
+      solicitante_id:p.id,
+      solicitante_nombre:p.nombre,
+      solicitante_email:p.email,
+      establecimiento_id:estado.estabId,
+      establecimiento_nombre:estado.estabNombre,
+      tipo:estado.tipo,
+      estado:"pendiente",
+      remito_path,remito_url,
+      observaciones:document.getElementById("in-obs").value.trim()||null
+    }).select().single();
+    if(e1) throw e1;
+
+    // 3) Líneas (elegidas del catálogo => 100% de confianza)
+    const payload=lineas.map(l=>{
+      const prod=estado.catalogo.find(x=>x.producto_id===l.pid);
+      return {
+        orden_id:orden.id,
+        producto_id:l.pid,
+        producto_nombre:prod?descProducto(prod):null,
+        cantidad:l.cant,
+        match_confianza:100
+      };
+    });
+    const {error:e2}=await sb.from("ordenes_lineas").insert(payload);
+    if(e2) throw e2;
+
+    ir("s-ok");
+  }catch(e){
+    console.error(e);
+    ir("s-confirmar");
+    errBox.textContent="No se pudo enviar: "+(e.message||e);
+    errBox.style.display="block";
+  }
+}
+
+function nuevaOrden(){
+  estado.cantidades={}; estado.fotoBlob=null;
+  document.getElementById("in-obs").value="";
+  document.getElementById("foto-prev").style.display="none";
+  document.getElementById("foto-box").classList.remove("tiene");
+  document.getElementById("foto-ico").textContent="📸";
+  document.getElementById("foto-txt").textContent="Tocá para sacar la foto del remito";
+  document.getElementById("btn-refoto").style.display="none";
+  document.getElementById("in-buscar").value="";
+  ir("s-pedido");
+  cargarStock();   // re-sincroniza el stock al volver
+}
+
+// ── Registro de solicitudes ────────────────────────────────
+async function abrirRegistro(){
+  ir("s-registro");
+  document.getElementById("reg-lista").innerHTML=
+    '<div class="loading-box"><div class="spinner"></div><p>Cargando registro…</p></div>';
+  const {data,error}=await sb.from("ordenes")
+    .select("*, ordenes_lineas(producto_nombre,cantidad)")
+    .eq("establecimiento_id",estado.estabId)
+    .order("creado_en",{ascending:false})
+    .limit(60);
+  if(error){
+    document.getElementById("reg-lista").innerHTML=
+      '<div class="err-inline">No se pudo cargar el registro. Probá de nuevo.</div>';
+    return;
+  }
+  estado.registro=data||[];
+  renderRegistro();
+}
+
+function renderRegistro(){
+  const conteos={pendiente:0,aprobada:0,rechazada:0};
+  estado.registro.forEach(o=>{ if(conteos[o.estado]!=null) conteos[o.estado]++; });
+
+  const tabs=[
+    ["pendiente","⏳ Pendientes",conteos.pendiente],
+    ["aprobada","✅ Aprobadas",conteos.aprobada],
+    ["rechazada","❌ Rechazadas",conteos.rechazada],
+  ];
+  document.getElementById("reg-tabs").innerHTML=tabs.map(([k,lbl,n])=>
+    `<button class="chip ${estado.regFiltro===k?'on':''}" onclick="setRegFiltro('${k}')">${lbl} (${n})</button>`
+  ).join("");
+
+  const items=estado.registro.filter(o=>o.estado===estado.regFiltro);
+  const cont=document.getElementById("reg-lista");
+  if(!items.length){
+    cont.innerHTML='<p class="hint" style="margin-top:14px;">No hay pedidos en este estado.</p>';
+    return;
+  }
+  cont.innerHTML=items.map(o=>{
+    const fecha=(o.creado_en||"").slice(0,16).replace("T"," ");
+    const tipo=o.tipo==="ingreso"?"↓ INGRESO":"↑ EGRESO";
+    const colorTipo=o.tipo==="ingreso"?"#86efac":"#fca5a5";
+    const badge=o.estado==="pendiente"?'<span class="badge-est be-pend">⏳ Pendiente</span>'
+              :o.estado==="aprobada" ?'<span class="badge-est be-apr">✅ Aprobada</span>'
+              :'<span class="badge-est be-rech">❌ Rechazada</span>';
+    const lineas=(o.ordenes_lineas||[]).map(l=>
+      `<div class="lin">• ${l.producto_nombre||"(sin asignar)"} — <b>${l.cantidad}</b></div>`).join("");
+    const quien=o.solicitante_nombre||o.solicitante_email||"?";
+    const revisado=(o.estado!=="pendiente"&&o.revisado_por_nombre)
+      ?`<div class="fecha" style="margin-top:6px;">Revisada por ${o.revisado_por_nombre} · ${(o.revisado_en||"").slice(0,16).replace("T"," ")}</div>`:"";
+    const motivo=(o.estado==="rechazada"&&o.motivo_rechazo)
+      ?`<div class="motivo">Motivo: ${o.motivo_rechazo}</div>`:"";
+    return `<div class="reg-card">
+      <div class="cab">
+        <span style="font-weight:700;color:${colorTipo};">${tipo}</span>
+        ${badge}
+      </div>
+      <div class="fecha">📅 ${fecha}</div>
+      <div class="quien">👤 ${quien}</div>
+      ${lineas}
+      ${revisado}
+      ${motivo}
+    </div>`;
+  }).join("");
+}
+function setRegFiltro(k){ estado.regFiltro=k; renderRegistro(); }
+
+// ── Gesto: deslizar horizontal abre/cierra el registro ─────
+let _swX=null,_swY=null;
+document.addEventListener("touchstart",(e)=>{
+  _swX=e.touches[0].clientX; _swY=e.touches[0].clientY;
+},{passive:true});
+document.addEventListener("touchend",(e)=>{
+  if(_swX===null) return;
+  const dx=e.changedTouches[0].clientX-_swX;
+  const dy=e.changedTouches[0].clientY-_swY;
+  _swX=null; _swY=null;
+  if(Math.abs(dx)<100||Math.abs(dy)>70) return;   // gesto corto o vertical: ignorar
+  const enPedido=document.getElementById("s-pedido").classList.contains("active");
+  const enRegistro=document.getElementById("s-registro").classList.contains("active");
+  if(enPedido && dx<0) abrirRegistro();            // correr hacia la izquierda: trae el panel derecho
+  else if(enRegistro && dx>0) ir("s-pedido");      // correr hacia la derecha: vuelve
+},{passive:true});
+
+// PWA
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+init();
+setTipo("egreso");
+</script>
+</body>
+</html>
