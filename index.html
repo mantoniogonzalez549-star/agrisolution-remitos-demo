@@ -169,6 +169,19 @@
 </style>
 
 <style>
+/* ── Burbujas de ingreso demo ── */
+.rol-card{display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  background:var(--bg-card);border:1.5px solid rgba(46,125,50,.35);border-radius:18px;
+  padding:18px 16px;margin-bottom:12px;box-shadow:0 4px 14px rgba(27,58,31,.08);
+  font-family:'DM Sans',sans-serif;transition:transform .08s;}
+.rol-card:active{transform:scale(.98);}
+.rol-card .rico{font-size:2rem;}
+.rol-card .rtxt{flex:1;display:flex;flex-direction:column;gap:3px;}
+.rol-card .rtit{font-weight:800;font-size:1.02rem;color:var(--gold-dark);}
+.rol-card .rsub{font-size:.8rem;color:var(--text-muted);line-height:1.35;}
+.rol-card .rgo{font-size:1.3rem;color:var(--gold);font-weight:700;}
+.rol-card.cargando{opacity:.6;pointer-events:none;}
+
 /* ── Unificada: tabbar + gestión (admin) ── */
 .tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;
   background:rgba(255,255,255,.96);backdrop-filter:blur(10px);
@@ -215,20 +228,42 @@ body.is-admin .float-bar{bottom:82px !important;}
   <main>
     <!-- ── LOGIN ── -->
     <section class="screen active" id="s-login">
-      <div class="card">
+      <p class="hint" style="margin-bottom:14px;">Elegí cómo querés recorrer el demo:</p>
+
+      <button class="rol-card" onclick="demoLogin('admin', this)">
+        <span class="rico">👨‍💼</span>
+        <span class="rtxt">
+          <span class="rtit">Ingresar como Administrador</span>
+          <span class="rsub">Vista general: stock de todos los campos y aprobación de pedidos</span>
+        </span>
+        <span class="rgo">→</span>
+      </button>
+
+      <button class="rol-card" onclick="demoLogin('encargado', this)">
+        <span class="rico">🚜</span>
+        <span class="rtxt">
+          <span class="rtit">Ingresar como Encargado</span>
+          <span class="rsub">Crea solicitudes de insumos desde el campo, con foto del remito</span>
+        </span>
+        <span class="rgo">→</span>
+      </button>
+
+      <div id="login-err" class="err-inline" style="display:none;margin-top:14px"></div>
+
+      <p class="hint" style="margin-top:18px;">
+        <a href="#" onclick="document.getElementById('login-manual').style.display='block';this.parentElement.style.display='none';return false;"
+           style="color:var(--gold-dark);">¿Tenés tu propio usuario? Ingresá acá</a>
+      </p>
+
+      <div class="card" id="login-manual" style="display:none;">
         <label>Correo</label>
-        <input type="email" id="in-email" inputmode="email" autocomplete="username" placeholder="encargado@agrodemo.com">
+        <input type="email" id="in-email" inputmode="email" autocomplete="username" placeholder="usuario@tuempresa.com">
         <label style="margin-top:14px">Contraseña</label>
         <input type="password" id="in-pass" autocomplete="current-password" placeholder="••••••••">
-        <div id="login-err" class="err-inline" style="display:none;margin-top:14px"></div>
         <button class="btn btn-gold" style="margin-top:18px" onclick="iniciarSesion()" id="btn-login">
           <span class="ico">→</span> Ingresar
         </button>
-        <button class="btn btn-ghost" style="margin-top:10px" onclick="demoAdmin()">
-          🎯 Entrar al demo como dueño
-        </button>
       </div>
-      <p class="hint">Usá el mismo correo y contraseña del sistema de stock.</p>
     </section>
 
     <!-- ── SELECCIÓN DE PRODUCTOS ── -->
@@ -908,10 +943,23 @@ function renderStockAdmin(){
 }
 
 // ── Acceso demo en un toque (para el productor que viene de IG) ──
-function demoAdmin(){
-  document.getElementById("in-email").value="admin@agrodemo.com";
-  document.getElementById("in-pass").value="Agrodemo";
-  iniciarSesion();
+const DEMO_CRED = {
+  admin:     { email:"admin@agrodemo.com",     pass:"Agrodemo" },
+  encargado: { email:"encargado@agrodemo.com", pass:"Agrodemo" }
+};
+async function demoLogin(rol, btn){
+  const errBox=document.getElementById("login-err");
+  errBox.style.display="none";
+  btn.classList.add("cargando");
+  const go=btn.querySelector(".rgo"); const prev=go.textContent; go.textContent="…";
+  const c=DEMO_CRED[rol];
+  const {data,error}=await sb.auth.signInWithPassword({email:c.email,password:c.pass});
+  btn.classList.remove("cargando"); go.textContent=prev;
+  if(error){
+    errBox.textContent="No se pudo ingresar al demo. Probá de nuevo en unos segundos.";
+    errBox.style.display="block"; return;
+  }
+  await cargarPerfil(data.user);
 }
 
 // ── Gesto: deslizar horizontal abre/cierra el registro ─────
