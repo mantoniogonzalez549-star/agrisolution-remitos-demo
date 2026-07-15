@@ -1,7 +1,7 @@
 {
-  "name": "AgrIsolution — Remitos (Demo)",
-  "short_name": "Remitos Demo",
-  "description": "Carga de remitos de stock — demo AgrIsolution",
+  "name": "AgrIsolution — Gestión de Campo (Demo)",
+  "short_name": "AgrIsolution",
+  "description": "Stock, pendientes y remitos de tu campo — demo AgrIsolution",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",

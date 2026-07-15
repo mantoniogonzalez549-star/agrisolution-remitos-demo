@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f4faf3">
-<title>AgrIsolution — Remitos (Demo)</title>
+<title>AgrIsolution — Gestión de Campo (Demo)</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -167,6 +167,34 @@
   .err-inline{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);
     border-radius:12px;padding:12px 14px;color:#b71c1c;font-size:.88rem;}
 </style>
+
+<style>
+/* ── Unificada: tabbar + gestión (admin) ── */
+.tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;
+  background:rgba(255,255,255,.96);backdrop-filter:blur(10px);
+  border-top:1px solid rgba(46,125,50,.25);box-shadow:0 -4px 18px rgba(27,58,31,.10);}
+body.is-admin .tabbar{display:flex;}
+body.is-admin main{padding-bottom:86px;}
+body.is-admin .float-bar{bottom:82px !important;}
+.tabbar button{flex:1;background:none;border:none;padding:10px 4px 12px;
+  font-family:'DM Sans',sans-serif;font-size:.78rem;color:var(--text-muted);
+  display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;}
+.tabbar button .tico{font-size:1.25rem;line-height:1;}
+.tabbar button.on{color:var(--gold-dark);font-weight:700;}
+.tabbar .badge-n{position:absolute;top:4px;right:22%;background:#c62828;color:#fff;
+  border-radius:10px;font-size:.66rem;font-weight:700;padding:1px 6px;display:none;}
+.acc-row{display:flex;gap:8px;margin-top:10px;}
+.btn-mini{flex:1;border:none;border-radius:10px;padding:10px 8px;font-weight:700;
+  font-family:'DM Sans',sans-serif;font-size:.88rem;}
+.btn-mini.ok{background:var(--gold);color:#fff;}
+.btn-mini.no{background:rgba(198,40,40,.12);color:#b71c1c;border:1px solid rgba(198,40,40,.4);}
+.stk-item{background:var(--bg-card);border:1px solid rgba(46,125,50,.18);border-radius:12px;
+  padding:12px 14px;margin-bottom:8px;}
+.stk-item .nom{font-weight:700;color:var(--text-primary);}
+.stk-item .det{font-size:.8rem;color:var(--text-muted);}
+.stk-item .num{float:right;font-weight:800;color:var(--gold-dark);font-size:1.05rem;}
+.stk-item .desg{font-size:.78rem;color:var(--text-secondary);margin-top:4px;}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -195,6 +223,9 @@
         <div id="login-err" class="err-inline" style="display:none;margin-top:14px"></div>
         <button class="btn btn-gold" style="margin-top:18px" onclick="iniciarSesion()" id="btn-login">
           <span class="ico">→</span> Ingresar
+        </button>
+        <button class="btn btn-ghost" style="margin-top:10px" onclick="demoAdmin()">
+          🎯 Entrar al demo como dueño
         </button>
       </div>
       <p class="hint">Usá el mismo correo y contraseña del sistema de stock.</p>
@@ -269,6 +300,19 @@
       <button class="btn btn-red" onclick="ir('s-pedido')">← Volver a los productos</button>
     </section>
 
+    <!-- ── STOCK (gestión, admin) ── -->
+    <section class="screen" id="s-stock">
+      <label>Establecimiento</label>
+      <select id="sel-stock-estab" onchange="renderStockAdmin()"></select>
+      <div class="search-box" style="margin-top:10px;">
+        <span class="lupa">🔍</span>
+        <input type="text" id="in-buscar-stock" placeholder="Buscar producto…" oninput="renderStockAdmin()">
+      </div>
+      <div id="stock-lista" style="margin-top:10px;">
+        <div class="loading-box"><div class="spinner"></div><p>Cargando stock…</p></div>
+      </div>
+    </section>
+
     <!-- ── ENVIANDO ── -->
     <section class="screen" id="s-enviando">
       <div class="loading-box"><div class="spinner"></div><p>Enviando la orden…</p></div>
@@ -284,6 +328,15 @@
       </div>
     </section>
   </main>
+
+  <!-- ── Barra de pestañas (solo dueño/admin) ── -->
+  <nav class="tabbar" id="tabbar">
+    <button id="tab-stock" onclick="abrirStockAdmin()"><span class="tico">📦</span>Stock</button>
+    <button id="tab-pend" onclick="estado.regFiltro='pendiente';abrirRegistro()">
+      <span class="tico">⏳</span>Pendientes<span class="badge-n" id="badge-pend"></span>
+    </button>
+    <button id="tab-cargar" onclick="ir('s-pedido')"><span class="tico">＋</span>Cargar</button>
+  </nav>
 
   <!-- Barra flotante con el total seleccionado -->
   <div class="float-bar" id="float-bar">
@@ -322,6 +375,9 @@ let estado = {
 function ir(id){
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
+  const mapa={"s-stock":"tab-stock","s-registro":"tab-pend","s-pedido":"tab-cargar","s-confirmar":"tab-cargar"};
+  document.querySelectorAll(".tabbar button").forEach(b=>b.classList.remove("on"));
+  if(mapa[id]) document.getElementById(mapa[id]).classList.add("on");
   document.getElementById("float-bar").classList.toggle("show", id==="s-pedido" && totalLineas()>0);
   window.scrollTo(0,0);
 }
@@ -381,8 +437,20 @@ async function cargarPerfil(user){
   }
 
   document.getElementById("ub-estab").textContent=estado.estabNombre||"—";
-  ir("s-pedido");
-  await cargarStock();
+  if(data.rol==="admin"){
+    document.body.classList.add("is-admin");
+    await actualizarBadge();
+    abrirStockAdmin();          // el dueño entra viendo su stock
+  }else{
+    ir("s-pedido");
+    await cargarStock();
+  }
+}
+
+async function actualizarBadge(){
+  const {count}=await sb.from("ordenes").select("id",{count:"exact",head:true}).eq("estado","pendiente");
+  const b=document.getElementById("badge-pend");
+  if(count>0){ b.textContent=count; b.style.display="block"; } else { b.style.display="none"; }
 }
 function cambiarEstab(){
   const sel=document.getElementById("sel-estab");
@@ -669,11 +737,12 @@ async function abrirRegistro(){
   ir("s-registro");
   document.getElementById("reg-lista").innerHTML=
     '<div class="loading-box"><div class="spinner"></div><p>Cargando registro…</p></div>';
-  const {data,error}=await sb.from("ordenes")
-    .select("*, ordenes_lineas(producto_nombre,cantidad)")
-    .eq("establecimiento_id",estado.estabId)
+  let q=sb.from("ordenes")
+    .select("*, ordenes_lineas(producto_id,producto_nombre,cantidad)")
     .order("creado_en",{ascending:false})
     .limit(60);
+  if(!(estado.perfil&&estado.perfil.rol==="admin")) q=q.eq("establecimiento_id",estado.estabId);
+  const {data,error}=await q;
   if(error){
     document.getElementById("reg-lista").innerHTML=
       '<div class="err-inline">No se pudo cargar el registro. Probá de nuevo.</div>';
@@ -716,20 +785,134 @@ function renderRegistro(){
       ?`<div class="fecha" style="margin-top:6px;">Revisada por ${o.revisado_por_nombre} · ${(o.revisado_en||"").slice(0,16).replace("T"," ")}</div>`:"";
     const motivo=(o.estado==="rechazada"&&o.motivo_rechazo)
       ?`<div class="motivo">Motivo: ${o.motivo_rechazo}</div>`:"";
+    const esAdmin=estado.perfil&&estado.perfil.rol==="admin";
+    const estab=esAdmin?`<div class="fecha">🏠 ${o.establecimiento_nombre||""}</div>`:"";
+    const foto=o.remito_url?`<div class="lin"><a href="${o.remito_url}" target="_blank" style="color:var(--gold-dark);font-weight:600;">📷 Ver remito</a></div>`:"";
+    const acciones=(esAdmin&&o.estado==="pendiente")?`<div class="acc-row">
+        <button class="btn-mini ok" onclick="aprobarOrden('${o.id}')">✓ Aprobar</button>
+        <button class="btn-mini no" onclick="rechazarOrden('${o.id}')">✕ Rechazar</button>
+      </div>`:"";
     return `<div class="reg-card">
       <div class="cab">
         <span style="font-weight:700;color:${colorTipo};">${tipo}</span>
         ${badge}
       </div>
       <div class="fecha">📅 ${fecha}</div>
+      ${estab}
       <div class="quien">👤 ${quien}</div>
       ${lineas}
+      ${foto}
       ${revisado}
       ${motivo}
+      ${acciones}
     </div>`;
   }).join("");
 }
 function setRegFiltro(k){ estado.regFiltro=k; renderRegistro(); }
+
+// ── Gestión del dueño: aprobar / rechazar ──────────────────
+async function aprobarOrden(id){
+  const o=estado.registro.find(x=>x.id===id);
+  if(!o) return;
+  const lineas=(o.ordenes_lineas||[]).filter(l=>l.cantidad>0);
+  if(!lineas.length){ toast("La orden no tiene líneas","err"); return; }
+  if(lineas.some(l=>!l.producto_id)){ toast("Hay líneas sin producto asignado","err"); return; }
+  if(!confirm(`¿Aprobar este ${o.tipo} de ${o.establecimiento_nombre}? El stock se actualiza al instante.`)) return;
+  try{
+    const p=estado.perfil, ahora=new Date().toISOString();
+    const movs=lineas.map(l=>({
+      tipo:o.tipo, producto_id:l.producto_id,
+      establecimiento_id:o.establecimiento_id, cantidad:l.cantidad,
+      fecha:ahora, observaciones:`[Orden móvil aprobada] ${o.observaciones||""}`.trim(),
+      usuario_id:p.id, usuario_nombre:p.nombre, remito_url:o.remito_url||null
+    }));
+    const {data:insertados,error:e1}=await sb.from("movimientos").insert(movs).select("id");
+    if(e1) throw e1;
+    const {error:e2}=await sb.from("ordenes").update({
+      estado:"aprobada", revisado_por_id:p.id, revisado_por_nombre:p.nombre,
+      revisado_en:ahora, movimiento_ids:(insertados||[]).map(m=>m.id).join(",")
+    }).eq("id",id);
+    if(e2) throw e2;
+    toast("✅ Orden aprobada — stock actualizado","ok");
+    estado.stockAdmin=null;               // invalida cache del stock
+    await actualizarBadge(); await abrirRegistro();
+  }catch(e){ console.error(e); toast("No se pudo aprobar: "+(e.message||e),"err"); }
+}
+
+async function rechazarOrden(id){
+  const motivo=prompt("Motivo del rechazo (opcional):")||null;
+  try{
+    const p=estado.perfil;
+    const {error}=await sb.from("ordenes").update({
+      estado:"rechazada", motivo_rechazo:motivo,
+      revisado_por_id:p.id, revisado_por_nombre:p.nombre,
+      revisado_en:new Date().toISOString()
+    }).eq("id",id);
+    if(error) throw error;
+    toast("Orden rechazada","ok");
+    await actualizarBadge(); await abrirRegistro();
+  }catch(e){ console.error(e); toast("No se pudo rechazar: "+(e.message||e),"err"); }
+}
+
+// ── Stock del dueño (consolidado o por establecimiento) ────
+async function abrirStockAdmin(){
+  ir("s-stock");
+  const sel=document.getElementById("sel-stock-estab");
+  if(!sel.options.length){
+    const {data:estabs}=await sb.from("establecimientos").select("id,nombre").order("nombre");
+    estado.estabsAdmin=estabs||[];
+    sel.innerHTML='<option value="__all__">🌐 Consolidado (todos)</option>'+
+      (estabs||[]).map(e=>`<option value="${e.id}">${e.nombre}</option>`).join("");
+  }
+  if(!estado.stockAdmin) await cargarStockAdmin();
+  renderStockAdmin();
+}
+async function cargarStockAdmin(){
+  document.getElementById("stock-lista").innerHTML=
+    '<div class="loading-box"><div class="spinner"></div><p>Cargando stock…</p></div>';
+  const res=[];
+  for(const e of (estado.estabsAdmin||[])){
+    const {data}=await sb.rpc("stock_establecimiento",{estab:e.id});
+    (data||[]).forEach(p=>res.push({...p, estabId:e.id, estabNombre:e.nombre}));
+  }
+  estado.stockAdmin=res;
+}
+function renderStockAdmin(){
+  if(!estado.stockAdmin) return;
+  const sel=document.getElementById("sel-stock-estab").value;
+  const busca=(document.getElementById("in-buscar-stock").value||"").toLowerCase();
+  let items=estado.stockAdmin.filter(p=>!busca||descProducto(p).toLowerCase().includes(busca));
+  let html="";
+  if(sel==="__all__"){
+    const agr={};
+    items.forEach(p=>{
+      if(!agr[p.producto_id]) agr[p.producto_id]={...p, stock:0, desg:[]};
+      agr[p.producto_id].stock+=Number(p.stock);
+      agr[p.producto_id].desg.push(`${p.estabNombre}: ${p.stock}`);
+    });
+    html=Object.values(agr).map(p=>`<div class="stk-item">
+      <span class="num">${p.stock} ${p.unidad_medida||""}</span>
+      <div class="nom">${p.nombre}</div>
+      <div class="det">${[p.marca,p.presentacion,p.categoria].filter(Boolean).join(" · ")}</div>
+      <div class="desg">🏠 ${p.desg.join(" &nbsp;·&nbsp; ")}</div>
+    </div>`).join("");
+  }else{
+    html=items.filter(p=>p.estabId===sel).map(p=>`<div class="stk-item">
+      <span class="num">${p.stock} ${p.unidad_medida||""}</span>
+      <div class="nom">${p.nombre}</div>
+      <div class="det">${[p.marca,p.presentacion,p.categoria].filter(Boolean).join(" · ")}</div>
+    </div>`).join("");
+  }
+  document.getElementById("stock-lista").innerHTML=
+    html||'<p class="hint" style="margin-top:14px;">No hay productos con stock.</p>';
+}
+
+// ── Acceso demo en un toque (para el productor que viene de IG) ──
+function demoAdmin(){
+  document.getElementById("in-email").value="admin@agrodemo.com";
+  document.getElementById("in-pass").value="Agrodemo";
+  iniciarSesion();
+}
 
 // ── Gesto: deslizar horizontal abre/cierra el registro ─────
 let _swX=null,_swY=null;
